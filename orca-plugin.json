@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "agentsview-session-health",
   "name": "AgentsView Session Health",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Shows AgentsView session intelligence for the focused workspace, with a status chip and a shortcut to open the session in your browser.",
   "homepage": "https://www.agentsview.io/docs/session-intelligence/",
   "repository": "https://github.com/iramluism/agentsview-session-health",
@@ -95,6 +95,32 @@
       }
     ]
   },
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "Orca with the Session Health sidebar open, showing an A grade, basis pills and recent sessions from AgentsView"
+  },
+  "screenshots": [
+    {
+      "path": "images/screenshot-health.png",
+      "alt": "Session Health panel with grade A, outcome basis, penalties, friction findings and a recent session list",
+      "caption": "Health, penalties and friction"
+    },
+    {
+      "path": "images/screenshot-orca.png",
+      "alt": "Orca workspace with the Session Health panel docked beside the editor",
+      "caption": "Panel in Orca"
+    },
+    {
+      "path": "images/screenshot-status-bar.png",
+      "alt": "Orca status bar showing the Health A chip for the focused workspace",
+      "caption": "Status bar chip"
+    },
+    {
+      "path": "images/screenshot-setup.png",
+      "alt": "Session Health setup callout when AgentsView is not installed, with verify and install guide actions",
+      "caption": "AgentsView setup"
+    }
+  ],
   "capabilities": [
     {
       "kind": "workspace:read"

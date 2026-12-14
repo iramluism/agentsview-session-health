@@ -1,2 +1,5 @@
 node_modules/
 coverage/
+.orca/shots/
+images/window-full.png
+images/test-live.png

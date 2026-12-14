@@ -18,7 +18,7 @@ If AgentsView is missing, the panel shows **Check installation** and a link to t
 
 ## Install (public)
 
-Listed in the [Orca plugin directory](https://orca.dev/plugins/iramluism/agentsview-session-health) (community, automatic listing after the `orca-plugin` topic and a `v*` tag).
+Listed in the [Orca plugin directory](https://orca.dev/plugins/iramluism/agentsview-session-health) (community · unreviewed; indexed automatically from the `orca-plugin` topic and `v*` tags).
 
 ```bash
 orca plugin install iramluism/agentsview-session-health --json
