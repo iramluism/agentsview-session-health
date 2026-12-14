@@ -1,0 +1,118 @@
+{
+  "manifestVersion": 2,
+  "id": "agentsview-session-health",
+  "name": "AgentsView Session Health",
+  "version": "0.2.0",
+  "description": "Shows AgentsView session intelligence for the focused workspace, with a status chip and a shortcut to open the session in your browser.",
+  "homepage": "https://www.agentsview.io/docs/session-intelligence/",
+  "repository": "https://github.com/iramluism/agentsview-session-health",
+  "license": "MIT",
+  "author": {
+    "name": "Iram Luis Martínez",
+    "url": "https://github.com/iramluism"
+  },
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "health",
+        "title": "Session Health",
+        "icon": "gauge",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [
+      {
+        "id": "showPanel",
+        "title": "Session Health: Show panel",
+        "when": "workspace"
+      },
+      {
+        "id": "refresh",
+        "title": "Session Health: Refresh",
+        "when": "workspace"
+      },
+      {
+        "id": "openInBrowser",
+        "title": "Session Health: Open in AgentsView",
+        "when": "workspace"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "showPanel",
+        "key": "Mod+Shift+H",
+        "when": "workspace"
+      },
+      {
+        "command": "openInBrowser",
+        "key": "Mod+Alt+H",
+        "when": "workspace"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "health",
+        "text": "Health —",
+        "icon": "gauge",
+        "tone": "neutral",
+        "tooltip": "AgentsView session health for this workspace",
+        "command": "showPanel"
+      }
+    ],
+    "events": [
+      {
+        "on": "workspace.changed"
+      },
+      {
+        "on": "agent.status.changed"
+      }
+    ],
+    "settings": [
+      {
+        "key": "pollSeconds",
+        "title": "Refresh interval (seconds)",
+        "description": "How often the status bar and panel data refresh while Orca is open.",
+        "type": "integer",
+        "default": 60,
+        "minimum": 15,
+        "maximum": 600
+      },
+      {
+        "key": "sessionWindowDays",
+        "title": "Session window (days)",
+        "description": "How far back to look for sessions matching the focused workspace path.",
+        "type": "integer",
+        "default": 7,
+        "minimum": 1,
+        "maximum": 30
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "notifications:show"
+    }
+  ]
+}
