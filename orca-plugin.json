@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "agentsview-session-health",
   "name": "AgentsView Session Health",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Shows AgentsView session intelligence for the focused workspace, with a status chip and a shortcut to open the session in your browser.",
   "homepage": "https://www.agentsview.io/docs/session-intelligence/",
   "repository": "https://github.com/iramluism/agentsview-session-health",
@@ -104,6 +104,11 @@
       "path": "images/screenshot.png",
       "alt": "Session Health panel with grade A, outcome basis, penalties and friction findings",
       "caption": "Session Health panel"
+    },
+    {
+      "path": "images/screenshot-penalties.png",
+      "alt": "Session Health panel with penalty chips and friction findings from AgentsView session intelligence",
+      "caption": "Penalties and friction"
     }
   ],
   "capabilities": [

@@ -6,6 +6,7 @@ import {
   openExternalUrl
 } from './agentsview'
 import { gradeTone } from './grades'
+import { compactSessionTitle, truncateTooltip } from './tooltip'
 import type { AgentsViewStatus, HealthSnapshot } from './protocol'
 import { AGENTSVIEW_INSTALL_URL } from './protocol'
 
@@ -88,16 +89,16 @@ async function updateStatusBar(orca: OrcaWorkerApi, snapshot: HealthSnapshot): P
     'AgentsView session health',
     snapshot.agentsView.version ? `AgentsView ${snapshot.agentsView.version}` : null,
     snapshot.workspaceName ? `Workspace: ${snapshot.workspaceName}` : null,
-    primary ? `${primary.displayName} · ${outcome}` : 'No matching session in AgentsView',
+    primary ? `${compactSessionTitle(primary.displayName)} · ${outcome}` : 'No matching session in AgentsView',
     snapshot.agentsView.message,
-    snapshot.error
+    snapshot.error ? truncateTooltip(snapshot.error, 120) : null
   ].filter(Boolean)
 
   await orca.host.call('statusBar.update', {
     id: 'health',
     text,
     tone,
-    tooltip: tooltipParts.join('\n'),
+    tooltip: truncateTooltip(tooltipParts.join('\n')),
     visible: true
   })
 }
