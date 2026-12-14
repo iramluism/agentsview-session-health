@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "agentsview-session-health",
   "name": "AgentsView Session Health",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Shows AgentsView session intelligence for the focused workspace, with a status chip and a shortcut to open the session in your browser.",
   "homepage": "https://www.agentsview.io/docs/session-intelligence/",
   "repository": "https://github.com/iramluism/agentsview-session-health",

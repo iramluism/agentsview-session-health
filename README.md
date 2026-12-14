@@ -100,7 +100,9 @@ Orca does not expose the active chat's provider session id to plugins yet. This 
 2. Lists recent AgentsView sessions and keeps those whose `cwd` equals (or is under) that path
 3. Treats the newest / still-active session as **primary**
 
-If several agents share one folder (bot homes, CLAUDIA worktrees), use the **Recent sessions** list in the panel to pick the right one before opening AgentsView.
+Session list includes **one-shot** sessions (Orca worker handoffs often have a single user message). If several agents share one folder (bot homes, CLAUDIA worktrees), use the **Recent sessions** list in the panel to pick the right one before opening AgentsView.
+
+On a **bot home** folder (e.g. `~/.orca/bots/backy`), matching sessions use that folder as `cwd` — typically the bot chat that took over a workspace, not the worker in `~/orca/workspaces/…`. Focus the issue worktree to see the worker session in Health.
 
 ## Settings
 

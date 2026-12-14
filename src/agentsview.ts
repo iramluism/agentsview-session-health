@@ -99,6 +99,13 @@ function normalizePath(path: string): string {
   return path.replace(/\/+$/, '')
 }
 
+/** Strip occasional AgentsView stderr warnings that land ahead of the JSON line. */
+export function parseSessionListJson(stdout: string): string {
+  const lines = stdout.trim().split('\n')
+  const jsonLine = lines.find((line) => line.startsWith('{') || line.startsWith('['))
+  return jsonLine ?? stdout
+}
+
 export function sessionMatchesWorkspace(sessionCwd: string | undefined, workspacePath: string): boolean {
   if (!sessionCwd) return false
   const cwd = normalizePath(sessionCwd)
@@ -146,10 +153,21 @@ export async function fetchWorkspaceSessions(options: {
   try {
     const { stdout } = await execFileAsync(
       'agentsview',
-      ['session', 'list', '--since', since, '--limit', limit, '--format', 'json'],
+      [
+        'session',
+        'list',
+        '--since',
+        since,
+        '--limit',
+        limit,
+        // Orca worker / handoff chats are often a single user turn; default list hides them.
+        '--include-one-shot',
+        '--format',
+        'json'
+      ],
       { maxBuffer: 8 * 1024 * 1024, timeout: 20_000 }
     )
-    const payload = JSON.parse(stdout) as { sessions?: RawSession[] }
+    const payload = JSON.parse(parseSessionListJson(stdout)) as { sessions?: RawSession[] }
     const rows = (payload.sessions ?? [])
       .map(toRow)
       .filter((row): row is SessionRow => row !== null)
