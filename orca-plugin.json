@@ -2,8 +2,8 @@
   "manifestVersion": 2,
   "id": "agentsview-session-health",
   "name": "AgentsView Session Health",
-  "version": "0.2.8",
-  "description": "Shows AgentsView session health for the focused workspace, with a status chip for today's average across all chats and a panel summary on click.",
+  "version": "0.2.9",
+  "description": "Shows AgentsView session health for the focused workspace, with a status chip for today's average grade across all chats.",
   "homepage": "https://www.agentsview.io/docs/session-intelligence/",
   "repository": "https://github.com/iramluism/agentsview-session-health",
   "license": "MIT",
@@ -29,13 +29,8 @@
     ],
     "commands": [
       {
-        "id": "showDailySummary",
-        "title": "Session Health: Today's summary",
-        "when": "workspace"
-      },
-      {
         "id": "showPanel",
-        "title": "Session Health: Show full panel",
+        "title": "Session Health: Show panel",
         "when": "workspace"
       },
       {

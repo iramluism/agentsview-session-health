@@ -1,7 +1,5 @@
 export const AGENTSVIEW_INSTALL_URL = 'https://www.agentsview.io/docs/quickstart/'
 
-export type HealthViewMode = 'summary' | 'full'
-
 export type HealthGrade = 'A' | 'B' | 'C' | 'D' | 'F' | '-' | string
 
 export interface AgentsViewStatus {
@@ -115,11 +113,8 @@ declare module 'orca' {
       input?: { sessionId?: string }
       output: { opened: boolean; url: string | null; reason?: string }
     }
-    'health.getViewMode': { output: { mode: HealthViewMode } }
-    'health.setViewMode': { input: { mode: HealthViewMode }; output: { mode: HealthViewMode } }
   }
   interface PluginPanelEvents {
     'health.updated': HealthSnapshot
-    'health.viewMode': { mode: HealthViewMode }
   }
 }

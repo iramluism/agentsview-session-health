@@ -22,17 +22,9 @@ import {
   Text,
   type PanelContext
 } from 'orca'
-import { formatGradeDistribution } from './daily'
 import { gradeTone, outcomeTone } from './grades'
 import { formatBasis, truncateText } from './labels'
-import type {
-  AgentsViewStatus,
-  DailyHealthSummary,
-  HealthSnapshot,
-  HealthViewMode,
-  SessionDetail,
-  SessionRow
-} from './protocol'
+import type { AgentsViewStatus, HealthSnapshot, SessionDetail, SessionRow } from './protocol'
 import { AGENTSVIEW_INSTALL_URL } from './protocol'
 
 const snapshot = atom<HealthSnapshot | null>(null)
@@ -41,7 +33,6 @@ const loading = atom(false)
 const detailLoading = atom(false)
 const verifyingAgentsView = atom(false)
 const selectedId = atom<string | null>(null)
-const viewMode = atom<HealthViewMode>('summary')
 
 async function verifyAgentsViewInstall(): Promise<void> {
   set(verifyingAgentsView, true)
@@ -142,123 +133,6 @@ async function loadSnapshot(force = false): Promise<void> {
 function selectSession(row: SessionRow): void {
   set(selectedId, row.id)
   void loadDetail(row.id)
-}
-
-function DailySummaryBody({
-  daily,
-  compact
-}: {
-  daily: DailyHealthSummary
-  compact: boolean
-}) {
-  const score =
-    daily.averageScore !== null ? `${daily.averageScore} / 100 · grade ${daily.averageGrade}` : 'No scored sessions'
-  const grades = formatGradeDistribution(daily.gradeDistribution)
-  const outcomes = Object.entries(daily.outcomes)
-    .sort((a, b) => b[1] - a[1])
-    .map(([name, count]) => `${name} ${count}`)
-    .join(' · ')
-  const agents = daily.topAgents.map((row) => `${row.agent} ${row.count}`).join(' · ')
-
-  return (
-    <Stack gap={compact ? 'sm' : 'md'}>
-      <Row gap="md" align="center">
-        <Badge tone={gradeTone(daily.averageGrade)}>{daily.averageGrade}</Badge>
-        <Text weight="semibold" size={compact ? 'sm' : 'md'}>
-          {score}
-        </Text>
-      </Row>
-      <KeyValue
-        label="Daily overview"
-        items={[
-          { key: 'Sessions', value: String(daily.sessionCount) },
-          { key: 'Active', value: String(daily.activeCount) },
-          { key: 'Messages', value: String(daily.totalMessages) },
-          { key: 'Tool failures', value: String(daily.totalToolFailures) },
-          { key: 'Grades', value: grades || '—' },
-          { key: 'Outcomes', value: outcomes || '—' },
-          { key: 'Agents', value: agents || '—' }
-        ]}
-      />
-      {!compact && daily.lowestSessions.length > 0 ? (
-        <Stack gap="xs">
-          <Text muted size="xs">
-            Lowest scores today
-          </Text>
-          <List label="Lowest health scores">
-            {daily.lowestSessions.map((row) => (
-              <ListItem
-                key={row.id}
-                title={truncateText(row.displayName, 100)}
-                description={`grade ${row.healthGrade}${row.healthScore !== null ? ` · ${row.healthScore}` : ''}`}
-                icon="warning"
-              />
-            ))}
-          </List>
-        </Stack>
-      ) : null}
-      {compact && daily.lowestSessions.length > 0 ? (
-        <Callout tone="warning" title="Lowest today" icon="warning">
-          <Text size="sm">
-            {daily.lowestSessions
-              .map(
-                (row) =>
-                  `${truncateText(row.displayName, 48)} (${row.healthGrade}${row.healthScore !== null ? ` · ${row.healthScore}` : ''})`
-              )
-              .join(' · ')}
-          </Text>
-        </Callout>
-      ) : null}
-    </Stack>
-  )
-}
-
-function DailySummaryCard({
-  daily,
-  compact = false,
-  onOpenFull
-}: {
-  daily: DailyHealthSummary
-  compact?: boolean
-  onOpenFull?: () => void
-}) {
-  if (compact) {
-    return (
-      <Box padding="md" gap="sm" background="card" border radius="md">
-        <Stack gap="xs">
-          <Row justify="between" align="center">
-            <Heading level={3}>Health hoy</Heading>
-            <Text muted size="xs">
-              {daily.day}
-            </Text>
-          </Row>
-          <Text muted size="sm">
-            Media de todos los chats indexados hoy en AgentsView.
-          </Text>
-        </Stack>
-        <DailySummaryBody daily={daily} compact />
-        {onOpenFull ? (
-          <Button variant="outline" icon="expand" onPress={onOpenFull}>
-            Ver sesión del workspace
-          </Button>
-        ) : null}
-      </Box>
-    )
-  }
-
-  return (
-    <Card
-      title={`Today · ${daily.day}`}
-      description="Average health across all AgentsView sessions started today on this machine."
-    >
-      <DailySummaryBody daily={daily} compact={false} />
-    </Card>
-  )
-}
-
-async function setPanelViewMode(mode: HealthViewMode): Promise<void> {
-  const answer = await plugin.request('health.setViewMode', { mode })
-  set(viewMode, answer.mode)
 }
 
 function HealthHeader({ detailData }: { detailData: SessionDetail }) {
@@ -445,14 +319,8 @@ export function setup(ctx: PanelContext): void {
       set(snapshot, payload)
       const current = read(selectedId)
       if (current) void loadDetail(current)
-    }),
-    plugin.on('health.viewMode', (payload) => {
-      set(viewMode, payload.mode)
     })
   )
-  void plugin.request('health.getViewMode').then((answer) => {
-    set(viewMode, answer.mode)
-  })
   void loadSnapshot(false)
 }
 
@@ -468,25 +336,13 @@ export default function Panel() {
     (selected ? data?.sessions.find((row) => row.id === selected) : null) ?? primary ?? null
   const agentsView = data?.agentsView
   const agentsViewReady = agentsView?.installed && agentsView.daemonRunning
-  const mode = read(viewMode)
-  const summaryOnly = mode === 'summary'
 
   return (
     <Stack gap="md">
       <Row justify="between" align="center">
-        <Heading>{summaryOnly ? 'Health hoy' : 'Session Health'}</Heading>
+        <Heading>Session Health</Heading>
         <Row gap="xs">
           {busy || busyDetail ? <Spinner label="Refreshing" labelHidden /> : null}
-          {summaryOnly ? (
-            <IconButton
-              icon="expand"
-              label="Full panel"
-              variant="ghost"
-              onPress={() => {
-                void setPanelViewMode('full')
-              }}
-            />
-          ) : null}
           <IconButton
             icon="refresh"
             label="Refresh"
@@ -502,29 +358,7 @@ export default function Panel() {
         <AgentsViewSetup status={agentsView} busy={verifying || busy} />
       ) : null}
 
-      {agentsViewReady && data?.daily ? (
-        <DailySummaryCard
-          daily={data.daily}
-          compact={summaryOnly}
-          onOpenFull={
-            summaryOnly
-              ? () => {
-                  void setPanelViewMode('full')
-                }
-              : undefined
-          }
-        />
-      ) : null}
-
-      {summaryOnly ? (
-        data?.refreshedAt ? (
-          <Text muted size="xs">
-            Updated <RelativeTime at={data.refreshedAt} />
-          </Text>
-        ) : null
-      ) : null}
-
-      {summaryOnly ? null : data?.error && agentsViewReady ? (
+      {data?.error && agentsViewReady ? (
         <Callout
           tone={data.error === 'No focused workspace.' ? 'neutral' : 'danger'}
           title={data.error === 'No focused workspace.' ? 'Waiting for workspace' : 'Could not load'}
@@ -533,11 +367,8 @@ export default function Panel() {
         </Callout>
       ) : null}
 
-      {summaryOnly ? null : agentsViewReady && data?.workspacePath ? (
-        <Card
-          title={data.workspaceName ?? 'Workspace'}
-          description={`${data.workspacePath} · focused session`}
-        >
+      {agentsViewReady && data?.workspacePath ? (
+        <Card title={data.workspaceName ?? 'Workspace'} description={data.workspacePath}>
           {chosen ? (
             <SessionHealthBody row={chosen} detailData={detailData} />
           ) : (
@@ -550,7 +381,7 @@ export default function Panel() {
         </Callout>
       ) : null}
 
-      {summaryOnly ? null : agentsViewReady && data && data.sessions.length > 1 ? (
+      {agentsViewReady && data && data.sessions.length > 1 ? (
         <Box>
           <Text weight="medium">Recent sessions</Text>
           <List label="Sessions in this folder">
@@ -568,7 +399,7 @@ export default function Panel() {
         </Box>
       ) : null}
 
-      {summaryOnly ? null : data?.refreshedAt ? (
+      {data?.refreshedAt ? (
         <Text muted size="xs">
           Updated <RelativeTime at={data.refreshedAt} />
         </Text>

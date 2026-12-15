@@ -66,8 +66,6 @@ test('shows penalties when detail is available', async () => {
       }
     },
     requests: {
-      'health.getViewMode': { mode: 'full' },
-      'health.setViewMode': { mode: 'full' },
       'health.detail': {
         sessionId: 'cursor:demo',
         webUrl: 'http://127.0.0.1:8081/sessions/cursor/demo',

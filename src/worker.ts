@@ -7,23 +7,11 @@ import {
   openExternalUrl
 } from './agentsview'
 import { gradeTone } from './grades'
-import type { AgentsViewStatus, HealthSnapshot, HealthViewMode } from './protocol'
+import type { AgentsViewStatus, HealthSnapshot } from './protocol'
 import { AGENTSVIEW_INSTALL_URL } from './protocol'
 
 const SNAPSHOT_KEY = 'health.snapshot'
-const VIEW_MODE_KEY = 'health.viewMode'
 const POLL_HANDLE = Symbol('poll')
-
-async function readViewMode(orca: OrcaWorkerApi): Promise<HealthViewMode> {
-  const stored = await orca.storage.get(VIEW_MODE_KEY)
-  return stored === 'full' ? 'full' : 'summary'
-}
-
-async function setViewMode(orca: OrcaWorkerApi, mode: HealthViewMode): Promise<HealthViewMode> {
-  await orca.storage.set(VIEW_MODE_KEY, mode)
-  orca.panels.post('health.viewMode', { mode })
-  return mode
-}
 
 function emptyAgentsViewStatus(): AgentsViewStatus {
   return {
@@ -234,18 +222,8 @@ export default function activate(orca: OrcaWorkerApi): void {
     return snapshot.agentsView
   })
   orca.panels.handle('health.openBrowser', async ({ sessionId } = {}) => openBrowser(orca, sessionId))
-  orca.panels.handle('health.getViewMode', async () => ({ mode: await readViewMode(orca) }))
-  orca.panels.handle('health.setViewMode', async ({ mode }) => setViewMode(orca, mode))
-
-  orca.commands.register('showDailySummary', async () => {
-    await setViewMode(orca, 'summary')
-    await buildSnapshot(orca)
-    await orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
-    return 'Daily health summary'
-  })
 
   orca.commands.register('showPanel', async () => {
-    await setViewMode(orca, 'full')
     await orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
     void buildSnapshot(orca)
     return 'Session Health panel'

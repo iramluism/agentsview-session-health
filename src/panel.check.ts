@@ -121,8 +121,6 @@ export default defineCheck({
   populated: {
     requests: {
       'health.get': snapshot,
-      'health.getViewMode': { mode: 'full' },
-      'health.setViewMode': { mode: 'full' },
       'health.detail': detail
     }
   },
