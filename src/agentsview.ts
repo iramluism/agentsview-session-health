@@ -1,8 +1,10 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { localDayIso, summarizeDailyHealth } from './daily'
 import { formatPenalty } from './labels'
 import type {
   AgentsViewStatus,
+  DailyHealthSummary,
   FrictionFinding,
   HealthGrade,
   PenaltyChip,
@@ -141,6 +143,45 @@ function toRow(raw: RawSession): SessionRow | null {
 function sortSessions(a: SessionRow, b: SessionRow): number {
   if (a.isActive !== b.isActive) return a.isActive ? -1 : 1
   return b.startedAt.localeCompare(a.startedAt)
+}
+
+export async function fetchDailyHealthSummary(options?: {
+  day?: string
+  limit?: number
+}): Promise<{ daily: DailyHealthSummary | null; error: string | null }> {
+  const day = options?.day ?? localDayIso()
+  const limit = String(options?.limit ?? 500)
+  try {
+    const { stdout } = await execFileAsync(
+      'agentsview',
+      [
+        'session',
+        'list',
+        '--since',
+        day,
+        '--limit',
+        limit,
+        '--include-one-shot',
+        '--format',
+        'json'
+      ],
+      { maxBuffer: 8 * 1024 * 1024, timeout: 25_000 }
+    )
+    const payload = JSON.parse(parseSessionListJson(stdout)) as { sessions?: RawSession[] }
+    const rows = (payload.sessions ?? [])
+      .map(toRow)
+      .filter((row): row is SessionRow => row !== null)
+    return { daily: summarizeDailyHealth(rows, day), error: null }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    if (message.includes('ENOENT')) {
+      return {
+        daily: null,
+        error: 'AgentsView CLI not found. Install agentsview and ensure `agentsview daemon status` works.'
+      }
+    }
+    return { daily: null, error: message }
+  }
 }
 
 export async function fetchWorkspaceSessions(options: {

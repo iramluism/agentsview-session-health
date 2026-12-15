@@ -19,6 +19,20 @@ test('shows penalties when detail is available', async () => {
         refreshedAt: Date.now(),
         workspacePath: '/tmp/example',
         workspaceName: 'example',
+        daily: {
+          day: '2026-12-15',
+          sessionCount: 3,
+          scoredCount: 3,
+          averageScore: 91,
+          averageGrade: 'A',
+          gradeDistribution: { A: 2, B: 1 },
+          outcomes: { completed: 3 },
+          totalToolFailures: 1,
+          totalMessages: 90,
+          activeCount: 0,
+          topAgents: [{ agent: 'cursor', count: 3 }],
+          lowestSessions: []
+        },
         primary: {
           id: 'cursor:demo',
           webUrl: 'http://127.0.0.1:8081/sessions/cursor/demo',
@@ -52,6 +66,8 @@ test('shows penalties when detail is available', async () => {
       }
     },
     requests: {
+      'health.getViewMode': { mode: 'full' },
+      'health.setViewMode': { mode: 'full' },
       'health.detail': {
         sessionId: 'cursor:demo',
         webUrl: 'http://127.0.0.1:8081/sessions/cursor/demo',

@@ -1,17 +1,29 @@
 import type { OrcaWorkerApi } from 'orca/worker'
 import {
   checkAgentsViewAvailability,
+  fetchDailyHealthSummary,
   fetchSessionDetail,
   fetchWorkspaceSessions,
   openExternalUrl
 } from './agentsview'
 import { gradeTone } from './grades'
-import { compactSessionTitle, truncateTooltip } from './tooltip'
-import type { AgentsViewStatus, HealthSnapshot } from './protocol'
+import type { AgentsViewStatus, HealthSnapshot, HealthViewMode } from './protocol'
 import { AGENTSVIEW_INSTALL_URL } from './protocol'
 
 const SNAPSHOT_KEY = 'health.snapshot'
+const VIEW_MODE_KEY = 'health.viewMode'
 const POLL_HANDLE = Symbol('poll')
+
+async function readViewMode(orca: OrcaWorkerApi): Promise<HealthViewMode> {
+  const stored = await orca.storage.get(VIEW_MODE_KEY)
+  return stored === 'full' ? 'full' : 'summary'
+}
+
+async function setViewMode(orca: OrcaWorkerApi, mode: HealthViewMode): Promise<HealthViewMode> {
+  await orca.storage.set(VIEW_MODE_KEY, mode)
+  orca.panels.post('health.viewMode', { mode })
+  return mode
+}
 
 function emptyAgentsViewStatus(): AgentsViewStatus {
   return {
@@ -29,6 +41,7 @@ let latest: HealthSnapshot = {
   refreshedAt: 0,
   workspacePath: null,
   workspaceName: null,
+  daily: null,
   primary: null,
   sessions: [],
   agentsView: emptyAgentsViewStatus(),
@@ -69,36 +82,33 @@ async function focusedWorkspace(
 }
 
 async function updateStatusBar(orca: OrcaWorkerApi, snapshot: HealthSnapshot): Promise<void> {
+  const label = 'Health avg today'
   if (!snapshot.agentsView.installed) {
     await orca.host.call('statusBar.update', {
       id: 'health',
-      text: 'Health —',
+      text: `${label} —`,
       tone: 'warning',
-      tooltip: 'AgentsView is not installed. Open Session Health to check and install.',
+      tooltip: `${label} —`,
       visible: true
     })
     return
   }
 
-  const primary = snapshot.primary
-  const grade = primary?.healthGrade ?? '—'
-  const tone = primary ? gradeTone(primary.healthGrade) : snapshot.agentsView.daemonRunning ? 'neutral' : 'warning'
-  const outcome = primary?.outcome ?? 'no session'
-  const text = primary ? `Health ${grade}` : 'Health —'
-  const tooltipParts = [
-    'AgentsView session health',
-    snapshot.agentsView.version ? `AgentsView ${snapshot.agentsView.version}` : null,
-    snapshot.workspaceName ? `Workspace: ${snapshot.workspaceName}` : null,
-    primary ? `${compactSessionTitle(primary.displayName)} · ${outcome}` : 'No matching session in AgentsView',
-    snapshot.agentsView.message,
-    snapshot.error ? truncateTooltip(snapshot.error, 120) : null
-  ].filter(Boolean)
+  const daily = snapshot.daily
+  const hasDailyScore = daily !== null && daily.averageScore !== null
+  const grade = hasDailyScore ? daily.averageGrade : '—'
+  const tone = hasDailyScore
+    ? gradeTone(daily.averageGrade)
+    : snapshot.agentsView.daemonRunning
+      ? 'neutral'
+      : 'warning'
+  const text = `${label} ${grade}`
 
   await orca.host.call('statusBar.update', {
     id: 'health',
     text,
     tone,
-    tooltip: truncateTooltip(tooltipParts.join('\n')),
+    tooltip: text,
     visible: true
   })
 }
@@ -113,6 +123,7 @@ async function buildSnapshot(orca: OrcaWorkerApi): Promise<HealthSnapshot> {
       refreshedAt: Date.now(),
       workspacePath: workspace.path,
       workspaceName: workspace.name,
+      daily: null,
       primary: null,
       sessions: [],
       agentsView,
@@ -120,17 +131,20 @@ async function buildSnapshot(orca: OrcaWorkerApi): Promise<HealthSnapshot> {
     })
   }
 
+  const dailyResult = await fetchDailyHealthSummary()
+
   if (!workspace.path) {
     return publishSnapshot(orca, {
       refreshedAt: Date.now(),
       workspacePath: null,
       workspaceName: workspace.name,
+      daily: dailyResult.daily,
       primary: null,
       sessions: [],
       agentsView,
-      error: workspace.name
-        ? 'Could not resolve the focused workspace path.'
-        : 'No focused workspace.'
+      error:
+        dailyResult.error ??
+        (workspace.name ? 'Could not resolve the focused workspace path.' : 'No focused workspace.')
     })
   }
 
@@ -143,10 +157,14 @@ async function buildSnapshot(orca: OrcaWorkerApi): Promise<HealthSnapshot> {
     refreshedAt: Date.now(),
     workspacePath: workspace.path,
     workspaceName: workspace.name,
+    daily: dailyResult.daily,
     primary: result.sessions[0] ?? null,
     sessions: result.sessions,
     agentsView,
-    error: result.error ?? (agentsView.daemonRunning ? null : agentsView.message)
+    error:
+      result.error ??
+      dailyResult.error ??
+      (agentsView.daemonRunning ? null : agentsView.message)
   })
 }
 
@@ -216,8 +234,18 @@ export default function activate(orca: OrcaWorkerApi): void {
     return snapshot.agentsView
   })
   orca.panels.handle('health.openBrowser', async ({ sessionId } = {}) => openBrowser(orca, sessionId))
+  orca.panels.handle('health.getViewMode', async () => ({ mode: await readViewMode(orca) }))
+  orca.panels.handle('health.setViewMode', async ({ mode }) => setViewMode(orca, mode))
+
+  orca.commands.register('showDailySummary', async () => {
+    await setViewMode(orca, 'summary')
+    await buildSnapshot(orca)
+    await orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
+    return 'Daily health summary'
+  })
 
   orca.commands.register('showPanel', async () => {
+    await setViewMode(orca, 'full')
     await orca.host.call('commands.run', { action: 'sidebar.right.toggle' })
     void buildSnapshot(orca)
     return 'Session Health panel'

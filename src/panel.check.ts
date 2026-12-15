@@ -32,10 +32,33 @@ const goodSession = {
   isActive: false
 }
 
+const daily = {
+  day: '2026-12-14',
+  sessionCount: 6,
+  scoredCount: 6,
+  averageScore: 88,
+  averageGrade: 'B' as const,
+  gradeDistribution: { A: 3, B: 2, C: 1 },
+  outcomes: { completed: 5, unknown: 1 },
+  totalToolFailures: 4,
+  totalMessages: 420,
+  activeCount: 1,
+  topAgents: [{ agent: 'cursor', count: 4 }, { agent: 'claude', count: 2 }],
+  lowestSessions: [
+    {
+      id: 'cursor:low',
+      displayName: 'Slow session',
+      healthGrade: 'C' as const,
+      healthScore: 72
+    }
+  ]
+}
+
 const snapshot: HealthSnapshot = {
   refreshedAt: Date.parse('2026-12-14T12:00:00Z'),
   workspacePath: '/tmp/example',
   workspaceName: 'example',
+  daily,
   primary: goodSession,
   sessions: [goodSession],
   agentsView: agentsViewOk,
@@ -98,6 +121,8 @@ export default defineCheck({
   populated: {
     requests: {
       'health.get': snapshot,
+      'health.getViewMode': { mode: 'full' },
+      'health.setViewMode': { mode: 'full' },
       'health.detail': detail
     }
   },
